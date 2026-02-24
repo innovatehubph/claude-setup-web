@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Claude Setup Token | InnovateHub</title>
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #fff;
+            padding: 20px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2rem;
+        }
+        .subtitle {
+            text-align: center;
+            color: #888;
+            margin-bottom: 30px;
+        }
+        .card {
+            background: rgba(255,255,255,0.05);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .card-title {
+            font-size: 1.1rem;
+            margin-bottom: 16px;
+            color: #a0a0a0;
+        }
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+            padding: 14px 28px;
+            font-size: 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(102, 126, 234, 0.4);
+        }
+        .btn:disabled {
+            background: #444;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        .btn-success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #4285f4 0%, #1967d2 100%);
+        }
+        
+        /* Modal styles */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.85);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .modal-overlay.active {
+            display: flex;
+        }
+        .modal {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            border: 2px solid #4285f4;
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+            animation: modalSlideIn 0.3s ease;
+        }
+        @keyframes modalSlideIn {
+            from { transform: translateY(-50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .modal h2 {
+            margin-bottom: 20px;
+            color: #4fc3f7;
+        }
+        .modal .step {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            margin: 15px 0;
+            padding: 12px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 10px;
+            text-align: left;
+        }
+        .modal .step-num {
+            background: #4285f4;
+            color: white;
+            width: 28px; height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+        .modal .step-content strong {
+            display: block;
+            margin-bottom: 4px;
+        }
+        .modal .step-content small {
+            color: #888;
+        }
+        .modal .login-btn-container {
+            margin: 25px 0;
+        }
+        .modal .login-btn {
+            display: inline-block;
+            padding: 16px 40px;
+            font-size: 1.1rem;
+            text-decoration: none;
+        }
+        .modal .token-input {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid #4285f4;
+            border-radius: 10px;
+            background: #0d1117;
+            color: #fff;
+            font-size: 1rem;
+            margin: 10px 0;
+        }
+        .modal .token-input:focus {
+            outline: none;
+            border-color: #58a6ff;
+        }
+        .modal .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        .modal .btn-group .btn {
+            flex: 1;
+        }
+        
+        /* API Key section */
+        .api-key-section {
+            display: none;
+        }
+        .api-key-section.visible {
+            display: block;
+        }
+        .api-key-display {
+            background: #0d1117;
+            padding: 16px;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 1rem;
+            word-break: break-all;
+            margin-bottom: 16px;
+            border: 2px solid #238636;
+            color: #3fb950;
+        }
+        .copy-btn {
+            background: linear-gradient(135deg, #238636 0%, #2ea043 100%);
+        }
+        
+        /* Output log */
+        .output-log {
+            background: #0d1117;
+            border-radius: 8px;
+            padding: 16px;
+            max-height: 200px;
+            overflow-y: auto;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.85rem;
+            line-height: 1.5;
+            border: 1px solid #30363d;
+        }
+        .output-log pre {
+            margin: 0;
+            white-space: pre-wrap;
+            color: #c9d1d9;
+        }
+        
+        /* Status badge */
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            margin-left: 10px;
+        }
+        .status-idle { background: #30363d; color: #8b949e; }
+        .status-running { background: #1f3d5c; color: #58a6ff; }
+        .status-waiting_token { background: #3d2f1f; color: #f0883e; }
+        .status-completed { background: #1f3d2f; color: #3fb950; }
+        .status-error { background: #3d1f1f; color: #f85149; }
+        
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #238636;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 8px;
+            display: none;
+            animation: slideIn 0.3s ease;
+            z-index: 2000;
+        }
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔐 Claude Setup Token</h1>
+        <p class="subtitle">Generate your Claude API key via OAuth authentication</p>
+        
+        <div class="card">
+            <h2 class="card-title">
+                Status: <span id="status-badge" class="status-badge status-idle">Idle</span>
+            </h2>
+            <button id="start-btn" class="btn btn-success" onclick="startSetup()">
+                🚀 Start Setup
+            </button>
+        </div>
+        
+        <!-- API Key Display (shown after completion) -->
+        <div id="api-key-section" class="card api-key-section">
+            <h2 class="card-title">✅ Success! Your API Key</h2>
+            <div class="api-key-display" id="api-key-display">
+                Loading...
+            </div>
+            <button class="btn copy-btn" onclick="copyApiKey()">
+                📋 Copy to Clipboard
+            </button>
+        </div>
+        
+        <div class="card">
+            <h2 class="card-title">Output Log</h2>
+            <div class="output-log">
+                <pre id="output-log">Waiting to start...</pre>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal for OAuth flow -->
+    <div class="modal-overlay" id="modal-overlay">
+        <div class="modal">
+            <h2>🔐 Complete OAuth Login</h2>
+            
+            <div class="step">
+                <div class="step-num">1</div>
+                <div class="step-content">
+                    <strong>Click Login Button</strong>
+                    <small>A new tab will open for Claude OAuth authentication</small>
+                </div>
+            </div>
+            
+            <div class="login-btn-container">
+                <a id="oauth-link" href="#" target="_blank" class="btn btn-success login-btn">
+                    🔑 Login with Claude
+                </a>
+            </div>
+            
+            <div class="step">
+                <div class="step-num">2</div>
+                <div class="step-content">
+                    <strong>Complete Login in New Tab</strong>
+                    <small>Sign in with your Claude account and authorize the app</small>
+                </div>
+            </div>
+            
+            <div class="step">
+                <div class="step-num">3</div>
+                <div class="step-content">
+                    <strong>Paste the Token/Code Below</strong>
+                    <small>After login, copy the token or code from the redirect URL</small>
+                </div>
+            </div>
+            
+            <input type="text" id="token-input" class="token-input" placeholder="Paste your token/code here...">
+            
+            <div class="btn-group">
+                <button class="btn btn-success" onclick="submitToken()">
+                    ✅ Submit Token
+                </button>
+                <button class="btn" onclick="closeModal()" style="background:#555">
+                    Cancel
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="toast" class="toast">Copied to clipboard!</div>
+    
+    <script>
+        const socket = io();
+        let currentApiKey = '';
+        let currentOAuthUrl = '';
+        
+        socket.on('connect', () => {
+            console.log('Connected to server');
+            document.getElementById('output-log').textContent = 'Connected to server. Ready to start.\n';
+        });
+        
+        socket.on('status', (data) => {
+            updateStatus(data.state);
+        });
+        
+        socket.on('output', (data) => {
+            const log = document.getElementById('output-log');
+            log.textContent += data.data;
+            log.scrollTop = log.scrollHeight;
+        });
+        
+        socket.on('oauth_url', (data) => {
+            currentOAuthUrl = data.url;
+            showModal(data.url);
+        });
+        
+        socket.on('api_key', (data) => {
+            showApiKey(data.key);
+            closeModal();
+        });
+        
+        socket.on('error', (data) => {
+            const log = document.getElementById('output-log');
+            log.textContent += '\n[ERROR] ' + data.message + '\n';
+        });
+        
+        socket.on('complete', (data) => {
+            const log = document.getElementById('output-log');
+            log.textContent += '\n[COMPLETE] Process finished.\n';
+        });
+        
+        function updateStatus(state) {
+            const badge = document.getElementById('status-badge');
+            const startBtn = document.getElementById('start-btn');
+            
+            badge.className = 'status-badge';
+            
+            switch(state) {
+                case 'idle':
+                    badge.textContent = 'Idle';
+                    badge.classList.add('status-idle');
+                    startBtn.disabled = false;
+                    startBtn.textContent = '🚀 Start Setup';
+                    break;
+                case 'running':
+                    badge.textContent = 'Running...';
+                    badge.classList.add('status-running');
+                    startBtn.disabled = true;
+                    startBtn.textContent = '⏳ Running...';
+                    break;
+                case 'waiting_token':
+                    badge.textContent = 'Waiting for Token';
+                    badge.classList.add('status-waiting_token');
+                    break;
+                case 'completed':
+                    badge.textContent = 'Completed';
+                    badge.classList.add('status-completed');
+                    startBtn.disabled = false;
+                    startBtn.textContent = '🔄 Start New Setup';
+                    break;
+                case 'error':
+                    badge.textContent = 'Error';
+                    badge.classList.add('status-error');
+                    startBtn.disabled = false;
+                    startBtn.textContent = '🔄 Retry Setup';
+                    break;
+            }
+        }
+        
+        function showModal(url) {
+            document.getElementById('modal-overlay').classList.add('active');
+            document.getElementById('oauth-link').href = url;
+            document.getElementById('token-input').value = '';
+            document.getElementById('token-input').focus();
+        }
+        
+        function closeModal() {
+            document.getElementById('modal-overlay').classList.remove('active');
+        }
+        
+        function startSetup() {
+            document.getElementById('output-log').textContent = '';
+            document.getElementById('api-key-section').classList.remove('visible');
+            socket.emit('start');
+        }
+        
+        function submitToken() {
+            const token = document.getElementById('token-input').value.trim();
+            if (!token) {
+                alert('Please enter a token');
+                return;
+            }
+            socket.emit('submit_token', { token: token });
+            document.getElementById('token-input').value = '';
+            document.getElementById('token-input').placeholder = 'Processing...';
+        }
+        
+        function showApiKey(key) {
+            currentApiKey = key;
+            document.getElementById('api-key-section').classList.add('visible');
+            document.getElementById('api-key-display').textContent = key;
+        }
+        
+        function copyApiKey() {
+            navigator.clipboard.writeText(currentApiKey).then(() => {
+                const toast = document.getElementById('toast');
+                toast.style.display = 'block';
+                setTimeout(() => {
+                    toast.style.display = 'none';
+                }, 2000);
+            });
+        }
+        
+        // Allow Enter key to submit token
+        document.getElementById('token-input').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                submitToken();
+            }
+        });
+        
+        // Close modal on overlay click
+        document.getElementById('modal-overlay').addEventListener('click', (e) => {
+            if (e.target.id === 'modal-overlay') {
+                closeModal();
+            }
+        });
+    </script>
+</body>
+</html>
